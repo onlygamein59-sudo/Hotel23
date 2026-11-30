@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0b0a10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hotel Menu Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  firebase.initializeApp({
+    apiKey: "AIzaSyBVuYn_M01YxQ17FtsMxDFOydBLYeIVFIE",
+    authDomain: "curious-hotel.firebaseapp.com",
+    projectId: "curious-hotel",
+    storageBucket: "curious-hotel.firebasestorage.app",
+    messagingSenderId: "894468805016",
+    appId: "1:894468805016:web:afb71e3b2bdbbe658104ed",
+    measurementId: "G-8ZW6PDR1DR"
+  });
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+/* Layout idea: single phone-width column, light-purple isometric tiles on faint path lines, bottom tab bar. */
+:root{
+  --bg:#0b0a10; --card:#16131f; --card2:#1d1928; --ink:#f4f1fb; --mute:#a59fb8; --line:#2c2642;
+  --p1:#8b5cf6; --p2:#7c4dee; --pdeep:#3b1d8a; --tint:#241c3f; --acc:#b9a1ff;
+  --ok:#4ade80; --okbg:#10321d; --warn:#fbbf24; --warnbg:#3a2a0b; --bad:#f87171; --badbg:#3b1416;
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath d='M0 40 L130 170 L230 70 L360 200' fill='none' stroke='%231f1836' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M0 260 L110 330 L260 230 L360 300' fill='none' stroke='%2315112a' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E");}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font:inherit;color:var(--ink)}
+:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(11,10,16,.92);backdrop-filter:blur(6px);margin:0 -16px 12px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header .eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+header h1{font-size:22px;font-weight:800;line-height:1.15}
+header .sp{flex:1}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--tint);color:var(--acc)}
+.badge.own{background:var(--pdeep);color:#fff}
+h2{font-size:18px;font-weight:800;margin:18px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 0 #0a0810}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:flex;align-items:center;gap:10px}
+.col{display:flex;flex-direction:column;gap:10px}
+.sp{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.btn{background:var(--p2);color:#fff;font-weight:700;padding:12px 16px;border-radius:14px;box-shadow:0 3px 0 var(--pdeep);text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--pdeep)}
+.btn.ghost{background:var(--tint);color:var(--acc);box-shadow:0 3px 0 var(--line)}
+.btn.sm{padding:8px 12px;font-size:14px;border-radius:12px}
+.btn.danger{background:var(--badbg);color:var(--bad);box-shadow:0 3px 0 #5a1f22}
+.btn.ok{background:#16a34a;color:#fff;box-shadow:0 3px 0 #0f5f2c}
+.btn[disabled]{opacity:.5}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;display:inline-block}
+.pill.empty{background:var(--okbg);color:var(--ok)}
+.pill.booked{background:var(--warnbg);color:var(--warn)}
+.pill.cancelled{background:var(--badbg);color:var(--bad)}
+.pill.new{background:var(--tint);color:var(--acc)}
+.pill.preparing{background:var(--warnbg);color:var(--warn)}
+.pill.served{background:var(--okbg);color:var(--ok)}
+input[type=text],input[type=tel],input[type=number],input[type=email],select{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card2)}
+label{font-size:13px;font-weight:700;color:var(--mute);display:block;margin-bottom:4px}
+.tile{width:64px;height:64px;display:block;margin:0 auto}
+.tcard{text-align:center;padding:12px 10px 14px;width:100%}
+.tcard b{display:block;font-size:17px}
+.dish{display:flex;gap:12px;align-items:center}
+.ph{width:68px;height:68px;border-radius:14px;flex:none;display:grid;place-items:center;font-weight:800;font-size:20px;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.dish .meta{flex:1;min-width:0}
+.dish .meta b{display:block}
+.no{font-size:12px;font-weight:800;color:var(--acc)}
+.price{font-weight:800}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:34px;height:34px;border-radius:10px;background:var(--tint);color:var(--acc);font-weight:800;font-size:20px;line-height:1}
+.step span{min-width:18px;text-align:center;font-weight:800}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card2);font-weight:700}
+.chip.on{background:var(--p2);border-color:var(--acc);color:#fff}
+.tog{display:flex;align-items:center;gap:10px;background:var(--tint);padding:10px 12px;border-radius:14px;font-weight:700;color:var(--ink)}
+.sw{width:44px;height:26px;border-radius:99px;background:#4a4066;position:relative;flex:none;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--p2)}.sw.on::after{left:21px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{padding:9px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:700;color:#8e86a6;position:relative}
+nav button.on{color:var(--ink)}
+nav button.on svg{stroke:var(--acc)}
+nav svg{width:26px;height:26px;stroke:#8e86a6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dot{position:absolute;top:4px;right:calc(50% - 20px);background:var(--p2);color:#fff;border-radius:99px;font-size:10px;padding:1px 6px}
+.upi{display:flex;gap:14px;align-items:center;background:linear-gradient(180deg,#201a35,#16131f)}
+.upi img,.qrbox img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line);image-rendering:pixelated}
+.qrbox img{width:220px;height:220px}
+.sheetbg{position:fixed;inset:0;background:rgba(29,22,51,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow:auto}
+.sheet h3{font-size:20px;font-weight:800;margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--pdeep);color:#fff;padding:10px 16px;border-radius:14px;font-weight:600;z-index:30;max-width:90%;text-align:center}
+.err{color:var(--bad);font-weight:600;font-size:14px}
+.ocard{border-left:8px solid var(--p1)}
+.ocard.over{border-color:var(--bad);border-left-color:var(--bad);background:var(--badbg);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(220,38,38,.25)}}
+@media (prefers-reduced-motion:reduce){.ocard.over{animation:none}}
+.back{width:42px;height:42px;border-radius:12px;background:#dc2626;color:#fff;box-shadow:0 3px 0 #991b1b;display:grid;place-items:center;flex:none}
+.back svg{width:24px;height:24px}
+.who{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:10px 0 6px}
+.irow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--okbg);border:2px solid #16a34a;color:#d9ffe5;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-weight:700}
+.irow .q{background:#16a34a;color:#fff;border-radius:8px;min-width:34px;padding:2px 8px;text-align:center;font-weight:800}
+.bigph .ph{width:100%;height:240px;font-size:56px;border-radius:18px}
+.logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--line);flex:none}
+.mem{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:14px;background:var(--tint);border:2px solid var(--line);color:var(--acc)}
+.mem .ppl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:72px}
+.mem svg{width:30px;height:30px}
+.mem small{font-size:11px;font-weight:800;color:var(--ink)}
+.tq{width:96px;height:96px;flex:none;image-rendering:pixelated;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff}
+.tnum{font-size:26px;font-weight:800}
+.cd{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px}
+.cd.over{color:var(--bad)}
+.alertbar{background:#dc2626;color:#fff;padding:10px 14px;border-radius:14px;font-weight:700;margin-bottom:12px}
+.presets{display:grid;gap:8px}
+.presets button{text-align:left;background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:600}
+.presets button:active{background:var(--tint)}
+.sumbar{position:sticky;bottom:78px;margin-top:14px}
+hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.hero{text-align:center;padding:28px 12px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ---------- helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'₹'+n;
+const LOGO='data:image/jpeg;base64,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';
+const DEMO_CODE='DEMO-1234'; // preview mode only; real codes live on the server
+const TPRESETS=['Your table is ready, please come','We are waiting for you, please arrive soon'];
+const PRESETS=['Your food is being prepared, please wait','Your order is almost ready','Food is on the way to your table'];
+const ROOT=location.href.split('#')[0].split('?')[0];
+const HID=new URLSearchParams(location.search).get('h');
+const FB=typeof firebase!=='undefined'&&!!firebase.apps&&firebase.apps.length>0;
+const BASE=ROOT+(HID?'?h='+encodeURIComponent(HID):'');
+const custLink=()=>ROOT+'?h='+encodeURIComponent(HID||'demo');
+let ac;
+function beep(n){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<(n||1);i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+i*.28;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)}if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+function qrImg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(5,2)}catch(e){return ''}}
+const mmss=ms=>{ms=Math.max(0,Math.floor(ms/1000));return String(Math.floor(ms/60)).padStart(2,'0')+':'+String(ms%60).padStart(2,'0')};
+const ico={
+ menu:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6"/>',
+ tables:'<path d="M4 9l8-4 8 4-8 4z"/><path d="M4 13l8 4 8-4"/>',
+ order:'<path d="M5 7h14l-1.5 11h-11z"/><path d="M9 7a3 3 0 016 0"/>',
+ status:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+ owner:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'
+};
+function tile(state){
+  const c={empty:['#8b5cf6','#3b1d8a','#5b2fc4'],booked:['#f59e0b','#92400e','#b45309']}[state];
+  const mark=state==='empty'?'<path d="M26 21l4 3 8-6" stroke="#fff" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M27 22h10" stroke="#fff" fill="none" stroke-width="2.6" stroke-linecap="round"/>';
+  return `<svg class="tile" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10L56 22 32 34 8 22z" fill="${c[0]}"/><path d="M8 22v9l24 12v-9z" fill="${c[1]}"/><path d="M56 22v9L32 43v-9z" fill="${c[2]}"/>${mark}</svg>`;
+}
+const PEN='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>';
+const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const PERSON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></svg>';
+function memIcons(t){return `<button class="mem" data-a="qr" data-n="${t.n}" aria-label="Open QR code for table ${t.n}, ${t.cap} member${t.cap>1?'s':''}"><span class="ppl">${PERSON.repeat(t.cap)}</span><small>View QR</small></button>`}
+function qrPng(url,label,hotel,cb){const q=qrcode(0,'M');q.addData(url);q.make();const m=q.getModuleCount(),ms=Math.floor(760/m),sz=ms*m,W=1000,H=1200,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#111';x.textAlign='center';
+ x.font='700 54px Figtree,Arial,sans-serif';x.fillText(hotel,W/2,100);
+ x.font='800 120px Figtree,Arial,sans-serif';x.fillText(label,W/2,240);
+ const ox=(W-sz)/2,oy=300;for(let r=0;r<m;r++)for(let k=0;k<m;k++)if(q.isDark(r,k))x.fillRect(ox+k*ms,oy+r*ms,ms,ms);
+ x.font='600 46px Figtree,Arial,sans-serif';x.fillText('Scan to order',W/2,oy+sz+90);
+ c.toBlob(cb,'image/png')}
+const hues=[268,300,330,24,150,210];
+function ph(d){const h=hues[d.no%hues.length];
+  if(d.photo)return `<div class="ph"><img src="${d.photo}" alt="${esc(d.name)}"></div>`;
+  return `<div class="ph" style="background:hsl(${h} 35% 22%);color:hsl(${h} 85% 82%)">${esc(d.name.split(' ').slice(0,2).map(w=>w[0]).join(''))}</div>`}
+
+/* ---------- state ---------- */
+const now0=Date.now();
+const S={
+  me:'c'+Math.random().toString(36).slice(2),tab:'home',op:false,opTab:'orders',mute:false,err:'',toast:'',sheet:null,tmpPhoto:null,
+  hotel:{name:'Hotel Sunrise',upi:null},
+  tables:[{n:1,cap:2,st:'empty'},{n:2,cap:4,st:'empty'},{n:3,cap:4,st:'empty'},{n:4,cap:2,st:'empty'},{n:5,cap:4,st:'empty'},{n:6,cap:4,st:'empty'}],
+  menu:[
+    {id:1,no:1,name:'Paneer Butter Masala',price:240},{id:2,no:2,name:'Dal Tadka',price:160},{id:3,no:3,name:'Butter Naan',price:40},
+    {id:4,no:4,name:'Veg Biryani',price:210},{id:5,no:5,name:'Masala Dosa',price:120},{id:6,no:6,name:'Gulab Jamun',price:80}],
+  orders:[],
+  nextOrder:1,
+  session:null, // table number scanned
+  cart:newCart()
+};
+S.ready=!FB;S.account=null;
+const SEED={menu:JSON.parse(JSON.stringify(S.menu)),tables:JSON.parse(JSON.stringify(S.tables))};
+if(!FB){try{const d=JSON.parse(localStorage.getItem('demoOwner')||'null');if(d){S.op=true;S.account={email:d.mail};S.hotel.name=d.name}}catch(e){}}
+const T=n=>S.tables.find(t=>t.n===n);
+const GRACE=120; // seconds the customer can change/cancel after ordering
+const editable=o=>o.status==='new'&&o.graceEnd&&Date.now()<o.graceEnd;
+const isOver=o=>o.timerEnd&&o.status!=='served'&&Date.now()>o.timerEnd;
+function toast(m){S.toast=m;render();clearTimeout(toast.h);toast.h=setTimeout(()=>{S.toast='';render()},2600)}
+
+/* ---------- views ---------- */
+function upiCard(){
+  return S.hotel.upi
+   ? `<div class="card upi"><img src="${S.hotel.upi}" alt="UPI payment QR"><div><b>Pay with UPI</b><div class="mute">Scan with PhonePe, GPay or Paytm and pay at the end of your meal.</div></div></div>`
+   : `<div class="card upi"><div><b>Pay with UPI</b><div class="mute">The hotel has not added a payment QR yet. Please pay at the counter.</div></div></div>`;
+}
+function vHome(){
+  return `${upiCard()}<div class="row"><h2 class="sp">Menu</h2>${S.op?`<button class="btn sm" data-a="dish" data-id="0">+ Add dish</button>`:''}</div><div class="col">${S.menu.map(d=>`<div class="card dish">${ph(d)}<div class="meta"><span class="no">Item ${d.no}</span><b>${esc(d.name)}</b></div><span class="price">${rs(d.price)}</span>${S.op?`<button class="btn ghost sm" data-a="dish" data-id="${d.id}" aria-label="Edit ${esc(d.name)}">${PEN}</button>`:''}</div>`).join('')||'<p class="mute">No dishes yet.</p>'}</div>
+  <p class="mute" style="margin-top:14px">${S.op?'Tap the pencil on any dish to change its photo, name or price.':'To order, scan the QR code on your table or open the Tables tab.'}</p>`;
+}
+function vTables(){
+  if(S.op)return oTables();
+  const cur=S.session&&T(S.session);
+  if(cur&&cur.st==='booked'&&cur.ownerId!==S.me)S.session=null;
+  if(S.session)return vOrder();
+  const e=S.tables.filter(t=>t.st==='empty').length;
+  return `<p class="mute">${e} of ${S.tables.length} tables are empty. Tap an empty table to book it, or open your own table. Tables booked by others stay closed.</p><h2>Tables</h2>
+  <div class="grid2">${S.tables.map(t=>{const mine=t.st==='booked'&&t.ownerId===S.me,lock=t.st==='booked'&&!mine;return `<button class="card tcard" ${lock?'disabled style="opacity:.55;cursor:not-allowed"':`data-a="scan" data-n="${t.n}"`}>${tile(t.st)}<b>Table ${t.n}</b><div class="mute">Seats up to ${t.cap}</div><span class="pill ${t.st}">${t.st==='empty'?'Empty':mine?'Your table':'Booked'}</span>${mine&&t.who?`<div style="font-weight:700;margin-top:4px">${esc(t.who)}</div>`:''}</button>`}).join('')}</div>`;
+}
+function newCart(){return {n:1,mode:null,people:[{}],names:[''],shared:{},active:0}}
+const sumq=m=>Object.values(m).reduce((x,y)=>x+y,0);
+function cartCount(){const c=S.cart;return (c.n>1&&c.mode==='all')?sumq(c.shared):c.people.reduce((a,p)=>a+sumq(p),0)}
+const totalOf=m=>Object.entries(m).reduce((a,[id,q])=>{const d=S.menu.find(x=>x.id==id);return a+(d?q*d.price:0)},0);
+const itemsTxt=m=>Object.entries(m).filter(([,q])=>q).map(([id,q])=>q+'× '+esc((S.menu.find(x=>x.id==id)||{name:'?'}).name)).join(', ');
+const pitems=p=>p.items.length?p.items.map(i=>i.qty+'× '+esc(i.name)).join(', '):'No food chosen';
+function gname(i){const c=S.cart,t=T(S.session);return i===0?((t&&t.who)||'Guest 1'):((c.names[i]||'').trim()||'Guest '+(i+1))}
+function curMap(){const c=S.cart;return (c.n>1&&c.mode==='all')?c.shared:c.people[c.active]}
+function vOrder(){
+  if(!S.session)return `<div class="hero"><div style="width:90px;margin:0 auto 10px">${tile('empty')}</div><h2 style="margin-top:0">Scan your table QR</h2><p class="mute">Each table has its own QR code that opens that table directly. In this preview, pick a table to simulate the scan.</p></div>
+   <div class="grid2">${S.tables.map(t=>`<button class="btn ghost" data-a="scan" data-n="${t.n}">Table ${t.n}</button>`).join('')}</div>`;
+  const t=T(S.session),c=S.cart;
+  const head=`<div class="row"><div><b style="font-size:20px">Table ${t.n}</b><div class="mute">Seats up to ${t.cap}</div></div><span class="sp"></span><button class="back" data-a="back" aria-label="Back to tables">${BACK}</button></div>`;
+  if(t.st==='empty')return head+`<div class="card col" style="margin-top:12px"><div class="row"><span class="pill empty">Empty</span><b>Book this table first</b></div><div class="mute">${S.scanned?'No phone number needed because you scanned this table.':'Booking from the website needs your phone number so the hotel can call to confirm.'}</div><div><label for="qb-name">Your name</label><input id="qb-name" type="text" autocomplete="name"></div>${S.scanned?'':'<div><label for="qb-phone">Phone number</label><input id="qb-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number"></div>'}${S.err?`<div class="err">${esc(S.err)}</div>`:''}<button class="btn" data-a="qrbook">Book this table</button></div>`;
+  const solo=c.n===1,all=c.n>1&&c.mode==='all',cus=c.n>1&&c.mode==='custom',ready=solo||all||cus;
+  const cur=curMap();
+  const grand=all?totalOf(c.shared):c.people.reduce((a,p)=>a+totalOf(p),0);
+  let h=head+(S.editing?editBar():'')+`<div style="margin-top:10px"><span class="pill booked">Booked</span> <b>${esc(t.who||'')}</b></div>
+  <h2>How many people?</h2>
+  <div class="chips">${[1,2,3,4].map(n=>`<button class="chip ${c.n===n?'on':''}" data-a="heads" data-n="${n}">${n}</button>`).join('')}</div>`;
+  if(c.n>1)h+=`<div class="chips" style="margin-top:14px"><button class="chip ${all?'on':''}" data-a="mode" data-m="all">All Member</button><button class="chip ${cus?'on':''}" data-a="mode" data-m="custom">Custom Member</button></div>
+  <div class="mute" style="margin-top:8px">${all?`One shared order for all ${c.n} members. Pick any dishes and any quantity.`:cus?'Enter each guest name, then tap Edit food to choose their dishes.':'Choose how you want to order.'}</div>`;
+  if(cus)h+=`<div class="col" style="margin-top:12px">${c.people.map((p,i)=>`<div class="card col" style="${c.active===i?'border-color:var(--p1)':''}"><div class="row">${i===0?`<div class="sp"><span class="mute">You</span><div style="font-weight:700">${esc(gname(0))}</div></div>`:`<div class="sp"><label for="nm-${i}">Guest ${i+1} name</label><input id="nm-${i}" data-nm="${i}" type="text" value="${esc(c.names[i]||'')}" placeholder="Name" autocomplete="off"></div>`}<button class="btn ghost sm" data-a="edit" data-n="${i}">${PEN} Edit food</button></div><div class="mute">${itemsTxt(p)||'No food chosen yet'}</div></div>`).join('')}</div>`;
+  if(ready){
+    h+=`<div id="menu-anchor"></div><h2>${all?`Food for all ${c.n} members`:cus?`Food for ${esc(gname(c.active))}`:'Choose your food'}</h2>
+    <div class="col">${S.menu.map(d=>{const q=cur[d.id]||0;return `<div class="card dish">${ph(d)}<div class="meta"><span class="no">Item ${d.no}</span><b>${esc(d.name)}</b><span class="price">${rs(d.price)}</span></div><div class="step"><button data-a="dec" data-id="${d.id}" aria-label="Remove one ${esc(d.name)}">−</button><span>${q}</span><button data-a="inc" data-id="${d.id}" aria-label="Add one ${esc(d.name)}">+</button></div></div>`}).join('')}</div>
+    <div class="card sumbar">${cus?'':`<div class="mute">${itemsTxt(all?c.shared:c.people[0])||'Nothing selected yet.'}</div>`}<div class="row" style="margin-top:${cus?0:10}px"><b style="font-size:18px">Total ${rs(grand)}</b><span class="sp"></span><button class="btn" data-a="place" ${grand?'':'disabled'}>${S.editing?'Update order':'Place order'}</button></div></div>`;
+  }
+  return h;
+}
+function graceBlock(o){
+ if(o.status==='cancelled')return '<div class="mute">You cancelled this order.</div>';
+ if(editable(o))return `<div class="card col" style="background:var(--tint)"><div class="row"><b>Want to change or cancel?</b><span class="sp"></span><span class="cd" data-cd="${o.graceEnd}" data-role="gr">${mmss(o.graceEnd-Date.now())}</span></div><div class="mute">You still have time. Change your food, or cancel and pick another seat.</div><div class="row"><button class="btn ghost sm sp" data-a="editord" data-id="${o.id}">${PEN} Change order</button><button class="btn danger sm sp" data-a="cancelord" data-id="${o.id}">Cancel order</button></div></div>`;
+ return o.status==='new'&&o.graceEnd?'<div class="mute">The time to change or cancel is over.</div>':'';}
+function editBar(){const o=ordr(S.editing);if(!o)return '';return `<div class="card col" style="margin-top:10px;border-color:var(--p1)"><b>Changing Order #${o.id}</b><div class="row"><span class="mute">Time left to change</span><span class="sp"></span><span class="cd" data-cd="${o.graceEnd}" data-role="gr">${mmss(o.graceEnd-Date.now())}</span></div><button class="btn ghost sm" data-a="canceledit">Keep my old order</button></div>`}
+function cCard(o){const t=T(o.table)||{};return `<div class="card ocard" style="border-left-color:var(--bad)"><div class="row"><span class="tnum">Table ${o.table}</span>${t.who?`<b>${esc(t.who)}</b>`:''}<span class="sp"></span><span class="pill cancelled">Cancelled</span></div>${o.edited?'<div><span class="pill new">Edited by customer</span></div>':''}<div class="mute">Order #${o.id} · cancelled by the customer · ${rs(o.total)}${o.left?' · customer left the table':''}</div><div class="col" style="gap:0;margin:8px 0">${o.people.map(p=>`<div class="who" style="font-size:16px;opacity:.7">${esc(p.name)}</div>${p.items.map(i=>`<div class="irow" style="opacity:.55;text-decoration:line-through"><span class="q" style="background:#6b7280">${i.qty}</span><span>${esc(i.name)}</span></div>`).join('')}`).join('')}</div><button class="btn ghost sm" data-a="dismiss" data-id="${o.id}">Remove from list</button></div>`}
+function vStatus(){
+  const tn=S.session||(myTable()||{}).n;if(!tn)return `<div class="hero"><h2 style="margin-top:0">No table yet</h2><p class="mute">Tap your table in the Tables tab, or scan its QR, to order and see your status here.</p></div>`;
+  const os=S.orders.filter(o=>o.table===tn);
+  return `<div class="row"><b style="font-size:20px">Table ${tn}</b></div>${upiCard()}${(T(tn)||{}).msg?`<div class="card col" style="margin-top:12px"><span class="pill preparing">Update from the hotel</span><div style="font-weight:700">${esc(T(tn).msg)}</div>${T(tn).timerEnd?`<div class="row"><span class="mute">The hotel has given you this time</span><span class="sp"></span><span class="cd" data-cd="${T(tn).timerEnd}" data-role="tc">${Date.now()>T(tn).timerEnd?'Please come now':mmss(T(tn).timerEnd-Date.now())}</span></div>`:''}</div>`:''}<h2>Your orders</h2>
+  ${os.length?os.map(o=>`<div class="card col" style="margin-bottom:12px"><div class="row"><b>Order #${o.id}</b>${o.edited?'<span class="pill new">Edited</span>':''}<span class="sp"></span><span class="pill ${o.status}">${{new:'Received',preparing:'Preparing',served:'Served',cancelled:'Cancelled'}[o.status]}</span></div>
+   ${graceBlock(o)}
+   ${o.status==='cancelled'?'':o.msg?`<div style="background:var(--tint);padding:10px 12px;border-radius:12px;font-weight:600">${esc(o.msg)}</div>`:'<div class="mute">The kitchen has received your order.</div>'}
+   ${o.timerEnd&&o.status!=='served'?`<div class="row"><span class="mute">Time given by the hotel</span><span class="cd" data-cd="${o.timerEnd}" data-role="cu">${Date.now()>o.timerEnd?'Almost ready':mmss(o.timerEnd-Date.now())}</span></div>`:''}
+   <hr>${o.people.map(p=>`<div class="mute"><b>${esc(p.name)}:</b> ${pitems(p)}</div>`).join('')}
+   <div class="row"><b>Total ${rs(o.total)}</b><span class="sp"></span>${o.status==='cancelled'?'':o.paid?'<span class="pill served">Payment received</span>':o.claim?'<span class="pill preparing">Waiting for hotel to confirm</span>':`<button class="btn sm" data-a="claim" data-id="${o.id}">I have paid</button>`}</div></div>`).join(''):'<p class="mute">No orders from this table yet.</p>'}`;
+}
+function ownerLogin(){
+ const top=`<div class="hero" style="padding-bottom:6px"><img class="logo" style="width:104px;height:104px;margin:0 auto 10px;display:block" src="${LOGO}" alt="Logo"><h2 style="margin-top:0">Hotel owner</h2>`;
+ const err=S.err?`<div class="err">${esc(S.err)}</div>`:'';
+ const nameCode=`<div><label for="rg-name">Hotel name</label><input id="rg-name" type="text" autocomplete="off"></div><div><label for="rg-code">Secret code</label><input id="rg-code" type="text" autocomplete="off"></div>`;
+ if(!FB)return top+`<p class="mute">Preview: use any Gmail, any hotel name and the code ${DEMO_CODE}. After that, this device signs you in automatically.</p></div><div class="card col"><div><label for="lg-mail">Gmail address</label><input id="lg-mail" type="email" autocomplete="email" placeholder="owner@gmail.com"></div>${nameCode}${err}<button class="btn" data-a="register">Register / Sign in</button></div>`;
+ const u=fbUser,a=S.account;
+ if(!u||u.isAnonymous)return top+`<p class="mute">Sign in with your Gmail. The first time you need the secret code. After that, the same Gmail is enough.</p></div><button class="btn" style="width:100%" data-a="gsign">Continue with Google</button>${err}`;
+ if(a&&a.hotelId)return top+`<p class="mute">Signed in as ${esc(u.email)}. This link belongs to another hotel.</p></div><button class="btn" style="width:100%" data-a="gomine">Open my hotel</button><button class="btn ghost" style="width:100%;margin-top:10px" data-a="gout">Use another Gmail</button>`;
+ return top+`<p class="mute">Signed in as ${esc(u.email)}. Enter the secret code you received to create your hotel website.</p></div><div class="card col">${nameCode}${err}<button class="btn" data-a="register">Create my hotel</button><button class="btn ghost" data-a="gout">Use another Gmail</button></div>`}
+function oSettings(){
+ return `<h2>Settings</h2><div class="card col"><div><label for="s-name">Hotel name</label><div class="row"><input id="s-name" type="text" value="${esc(S.hotel.name)}"><button class="btn sm" data-a="savename">Save</button></div></div>
+ <div><label>Hotel profile picture</label><div class="row"><img class="logo" style="width:72px;height:72px" src="${S.hotel.logo||LOGO}" alt="Profile picture"><label class="btn ghost sm" style="cursor:pointer;margin:0">${S.hotel.logo?'Change picture':'Add your picture'}<input type="file" accept="image/*" data-file="logo" hidden></label>${S.hotel.logo?'<button class="btn ghost sm" data-a="rmlogo">Remove</button>':''}</div></div>
+ <div><label>Customer link (give this to your guests)</label><div class="mute" style="word-break:break-all;user-select:all;background:var(--card2);padding:10px;border-radius:12px">${esc(custLink())}</div><button class="btn ghost sm" style="margin-top:8px" data-a="copylink">Copy link</button></div>
+ <hr><div class="mute">Signed in as <b>${esc((S.account&&S.account.email)||'')}</b>. This Gmail stays registered as owner, so no secret code is needed again.</div>
+ <button class="btn danger" data-a="signout">Sign out</button></div>`}
+function vOwner(){
+  if(!S.op)return ownerLogin();
+  const over=S.orders.filter(isOver).length;
+  const tabs=[['orders','Orders'],['tables','Tables'],['menu','Menu'],['pay','UPI'],['settings','Settings']];
+  return `${over?`<div class="alertbar">${over} table${over>1?'s are':' is'} overdue. Please serve now.</div>`:''}
+  <div class="chips" style="margin-bottom:6px">${tabs.map(([k,l])=>`<button class="chip ${S.opTab===k?'on':''}" data-a="optab" data-k="${k}">${l}</button>`).join('')}</div>${{orders:oOrders,tables:oTables,menu:oMenu,pay:oPay,settings:oSettings}[S.opTab]()}`;
+}
+function oOrders(){
+  const os=[...S.orders].filter(o=>!(o.status==='served'&&o.paid)).sort((a,b)=>(isOver(b)-isOver(a))||(a.t-b.t));
+  if(!os.length)return '<h2>Live orders</h2><p class="mute">No active orders. New orders appear here with a sound.</p>';
+  return `<h2>Live orders</h2><p class="mute" style="margin:-4px 0 10px">Tap any dish to see its menu picture.</p><div class="col">${os.map(o=>{if(o.status==='cancelled')return cCard(o);const ov=isOver(o);return `<div class="card ocard ${ov?'over':''}"><div class="row"><span class="tnum">Table ${o.table}</span>${(T(o.table)||{}).who?`<b>${esc(T(o.table).who)}</b>`:''}<span class="sp"></span><span class="pill ${o.status}">${{new:'New',preparing:'Preparing',served:'Served'}[o.status]}</span></div>
+   <div class="mute">Order #${o.id} · ${o.n||o.people.length} guest${(o.n||o.people.length)>1?'s':''} · ${rs(o.total)}</div>
+   ${editable(o)?`<div class="mute">Customer can still change or cancel: <span class="cd" data-cd="${o.graceEnd}" data-role="gr">${mmss(o.graceEnd-Date.now())}</span></div>`:''}<div class="col" style="gap:0;margin:8px 0">${o.people.map(p=>`<div class="who">${esc(p.name)}</div>${p.items.length?p.items.map(i=>`<button class="irow" data-a="dishpic" data-id="${i.id}" aria-label="Show picture of ${esc(i.name)}"><span class="q">${i.qty}</span><span>${esc(i.name)}</span></button>`).join(''):'<div class="mute">No food chosen</div>'}`).join('')}</div>
+   ${o.timerEnd&&o.status!=='served'?`<div class="row"><span class="mute">${ov?'Overdue by':'Time left'}</span><span class="cd ${ov?'over':''}" data-cd="${o.timerEnd}" data-role="op">${ov?'+'+mmss(Date.now()-o.timerEnd):mmss(o.timerEnd-Date.now())}</span></div>`:''}
+   
+   ${o.status!=='served'?`<div style="margin-top:10px"><div class="mute" style="font-weight:700;margin-bottom:6px">Send with timer</div><div class="chips" style="margin-bottom:10px">${[5,10,15].map(m=>`<button class="chip ${o.sel===m?'on':''}" data-a="sel" data-id="${o.id}" data-m="${m}">${m} min</button>`).join('')}</div>
+   <div class="presets">${PRESETS.map((p,i)=>`<button data-a="send" data-id="${o.id}" data-i="${i}">${esc(p)}</button>`).join('')}</div></div>`:''}
+   <div class="row" style="margin-top:12px;flex-wrap:wrap">${o.status!=='served'?`<button class="btn ok sm" data-a="serve" data-id="${o.id}">Mark served</button>`:''}${o.paid?'<span class="pill served">Paid</span>':`<button class="btn ghost sm" data-a="paid" data-id="${o.id}">${o.claim?'Confirm payment':'Mark paid'}</button>`}</div></div>`}).join('')}</div>`;
+}
+function oTables(){
+  return `<div class="card row" style="margin-top:12px"><div class="sp"><label for="cap">Seats</label><select id="cap">${[1,2,3,4].map(n=>`<option value="${n}" ${n===4?'selected':''}>${n} people</option>`).join('')}</select></div><button class="btn" style="align-self:flex-end" data-a="addtable">Add Table</button></div>
+  <p class="mute" style="margin:8px 0 12px">Each table shows one icon per member (seat). Tap the icons to open that table's own QR code. Every new table gets a new QR.</p>
+  <div class="col">${S.tables.map(t=>`<div class="card col"><div class="row">${memIcons(t)}<div class="sp col" style="gap:6px;min-width:0"><div class="row"><b style="font-size:18px">Table ${t.n}</b><span class="mute">Seats ${t.cap}</span></div>${t.st==='booked'?`<div><span class="pill booked">Booked</span> <b>${esc(t.who||'Guest')}</b></div>${t.phone?`<div class="mute">Phone ${esc(t.phone)}</div>`:''}<button class="btn ghost sm" data-a="free" data-n="${t.n}">Free table</button>`:'<div><span class="pill empty">Empty</span></div>'}</div><button class="btn danger sm" data-a="deltable" data-n="${t.n}" aria-label="Delete table ${t.n}">✕</button></div>
+  ${t.st==='booked'?`<hr><div class="mute" style="font-weight:700">Message to ${esc(t.who||'guest')}</div>${t.msg?`<div class="row"><span class="mute sp">Sent: ${esc(t.msg)}</span>${t.timerEnd?`<span class="cd" data-cd="${t.timerEnd}" data-role="tm">${Date.now()>t.timerEnd?'Time over':mmss(t.timerEnd-Date.now())}</span>`:''}</div>`:''}<div class="chips">${[5,10,15].map(m=>`<button class="chip ${(t.sel||10)===m?'on':''}" data-a="tsel" data-n="${t.n}" data-m="${m}">${m} min</button>`).join('')}</div><div class="presets">${TPRESETS.map((p,i)=>`<button data-a="tsend" data-n="${t.n}" data-i="${i}">${esc(p)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>`;
+}
+function oMenu(){
+  return `<div class="row"><h2 class="sp">Menu manager</h2><button class="btn sm" data-a="dish" data-id="0">Add dish</button></div><div class="col">${S.menu.map(d=>`<div class="card dish"><div data-a="dish" data-id="${d.id}" style="cursor:pointer">${ph(d)}</div><div class="meta" data-a="dish" data-id="${d.id}" style="cursor:pointer"><span class="no">Item ${d.no}</span><b>${esc(d.name)}</b><span class="price">${rs(d.price)}</span></div><div class="col" style="gap:6px"><button class="btn ghost sm" data-a="dish" data-id="${d.id}">${PEN} Edit</button><button class="btn danger sm" data-a="deldish" data-id="${d.id}">Delete</button></div></div>`).join('')||'<p class="mute">No dishes yet. Add your first dish.</p>'}</div>`;
+}
+function oPay(){
+  return `<h2>UPI QR</h2><div class="card col"><p class="mute">Upload your PhonePe, GPay or Paytm QR. Customers see it at the top.</p>
+  ${S.hotel.upi?`<div class="qrbox" style="text-align:center"><img src="${S.hotel.upi}" alt="Your UPI QR"></div>`:'<div class="mute">No QR uploaded yet.</div>'}
+  <label class="btn" style="cursor:pointer;margin:0;color:#fff;font-size:16px">${S.hotel.upi?'Replace QR image':'Upload QR image'}<input type="file" accept="image/*" data-file="upi" hidden></label>
+  </div>`;
+}
+function vSheet(){
+  const s=S.sheet;if(!s)return '';
+  let body='';
+  if(s.t==='table'){const t=T(s.n);
+    body=`<h3>Table ${t.n}</h3><p class="mute">Seats up to ${t.cap} · <span class="pill ${t.st}">${t.st==='empty'?'Empty':'Booked'}</span></p>
+    <div class="col" style="margin-top:12px"><button class="btn" data-a="scan" data-n="${t.n}">Order here: choose guests and dishes</button>${t.st==='empty'?`<hr><b>Or book this table for later</b><div class="mute">We need your phone number so the hotel can call you to confirm.</div><div><label for="bk-name">Your name</label><input id="bk-name" type="text" autocomplete="name"></div><div><label for="bk-phone">Phone number</label><input id="bk-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10-digit mobile number"></div>${S.err?`<div class="err">${esc(S.err)}</div>`:''}<button class="btn ghost" data-a="book" data-n="${t.n}">Request booking</button>`:'<div class="mute">This table is booked right now.</div>'}
+    <button class="btn ghost" data-a="close">Close</button></div>`;}
+  if(s.t==='qr'){const t=T(s.n),url=BASE+'#table-'+t.n;
+    body=`<h3>Table ${t.n} QR</h3><div class="qrbox" style="text-align:center"><img src="${qrImg(url)}" alt="QR code for table ${t.n}"></div><p class="mute" style="text-align:center;margin:8px 0">Table ${t.n} · ${t.cap} member${t.cap>1?'s':''}. Download, print and place it on the table.</p><p class="mute" style="word-break:break-all;font-size:12px">${esc(url)}</p><button class="btn" style="width:100%;margin-top:10px" data-a="dlqr" data-n="${t.n}">Download QR (PNG) for print</button><button class="btn ghost" style="width:100%;margin-top:10px" data-a="close">Close</button>`;}
+  if(s.t==='signout'){body=`<h3>Sign out?</h3><p class="mute">You can sign in again any time with the same Gmail. No secret code is needed again.</p><div class="col" style="margin-top:12px"><button class="btn danger" data-a="docsignout">Yes, sign out</button><button class="btn ghost" data-a="close">Stay signed in</button></div>`;}
+  if(s.t==='cancel'){const o=ordr(s.id);
+    body=o?`<h3>Cancel Order #${o.id}?</h3><p class="mute">Time left: <span class="cd" data-cd="${o.graceEnd}" data-role="gr">${mmss(o.graceEnd-Date.now())}</span>. The hotel will see that you cancelled.</p><div class="col" style="margin-top:12px"><button class="btn danger" data-a="docancel" data-id="${o.id}" data-leave="0">Cancel order (stay at this table)</button><button class="btn danger" data-a="docancel" data-id="${o.id}" data-leave="1">Cancel and leave table (pick another seat)</button><button class="btn ghost" data-a="close">Keep my order</button></div>`:'';}
+  if(s.t==='dishpic'){const d=S.menu.find(m=>m.id===s.id);
+    body=d?`<h3>${esc(d.name)}</h3><div class="bigph">${ph(d)}</div><p class="mute" style="margin:10px 0">Item ${d.no} · ${rs(d.price)}</p><button class="btn ghost" style="width:100%" data-a="close">Close</button>`:`<h3>Dish not found</h3><p class="mute">This dish was removed from the menu.</p><button class="btn ghost" style="width:100%" data-a="close">Close</button>`;}
+  if(s.t==='dish'){const d=S.menu.find(m=>m.id===s.id)||{no:Math.max(0,...S.menu.map(m=>m.no))+1,name:'',price:''};
+    body=`<h3>${s.id?'Edit dish':'Add dish'}</h3><div class="col"><div><label for="d-no">Item number</label><input id="d-no" type="number" value="${d.no}"></div><div><label for="d-name">Dish name</label><input id="d-name" type="text" value="${esc(d.name)}"></div><div><label for="d-price">Price (₹)</label><input id="d-price" type="number" value="${d.price}"></div>
+    <div><label>Photo from your phone or computer</label><div class="row"><div class="ph" id="phprev" style="background:var(--tint);color:var(--acc)">${(S.tmpPhoto||d.photo)?`<img src="${S.tmpPhoto||d.photo}" alt="">`:'Photo'}</div><label class="btn ghost sm" style="cursor:pointer;margin:0">Choose photo<input type="file" accept="image/*" data-file="dish" hidden></label></div></div>
+    ${S.err?`<div class="err">${esc(S.err)}</div>`:''}<button class="btn" data-a="savedish" data-id="${s.id}">Save dish</button><button class="btn ghost" data-a="close">Cancel</button></div>`;}
+  return `<div class="sheetbg" data-a="bg"><div class="sheet" role="dialog" aria-modal="true">${body}</div></div>`;
+}
+function myTable(){return S.tables.find(t=>t.ownerId===S.me)}
+function banner(){
+  const t=myTable();if(!t)return '';
+  const o=[...S.orders].reverse().find(x=>x.table===t.n&&x.msg&&x.status!=='served');
+  const src=o?{msg:o.msg,end:o.timerEnd,role:'cu',late:'Almost ready'}:(t.msg?{msg:t.msg,end:t.timerEnd,role:'tc',late:'Please come now'}:null);
+  if(!src)return '';
+  const left=src.end?src.end-Date.now():null;
+  return `<button class="card" data-a="tab" data-k="status" style="width:100%;text-align:left;border-color:var(--p1);margin-bottom:12px"><span class="pill preparing">Update from the hotel</span><div style="font-weight:700;margin:8px 0 4px">${esc(src.msg)}</div>${src.end?`<div class="row"><span class="mute">The hotel has given you this time</span><span class="sp"></span><span class="cd" data-cd="${src.end}" data-role="${src.role}">${left<0?src.late:mmss(left)}</span></div>`:''}</button>`;
+}
+function render(){
+  if(FB&&(!S.ready||!HID||S.missing)){
+    const body=!S.ready?'<div class="hero"><p class="mute">Loading…</p></div>':S.missing?'<div class="hero"><h2>Link not valid</h2><p class="mute">This hotel link does not exist. Please ask the hotel for the correct link.</p></div>':ownerLogin();
+    $app.innerHTML=`<header><img class="logo" src="${LOGO}" alt="Logo"><div><div class="eyebrow">Hotel Menu Desk</div><h1>${HID?'Hotel':'Owner'}</h1></div></header>${body}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}`;return}
+  const cc=cartCount();
+  const tabs=[['home','Menu','menu'],['tables','Tables','tables'],['status','Status','status'],['owner',S.op?'Owner':'Owner','owner']];
+  const view={home:vHome,tables:vTables,order:vOrder,status:vStatus,owner:vOwner}[S.tab]();
+  const title={home:'Menu',tables:(S.session&&!S.op)?'Table '+S.session:'Tables',status:'Order status',owner:S.op?'Owner dashboard':'Owner'}[S.tab];
+  $app.innerHTML=`<header><img class="logo" src="${S.hotel.logo||LOGO}" alt="${esc(S.hotel.name)} logo"><div><div class="eyebrow">${esc(S.hotel.name)}</div><h1>${title}</h1></div><span class="sp"></span>${S.op?`<span class="badge own">Owner</span>`:'<span class="badge">Guest</span>'}</header>${(S.tab!=='owner'&&S.tab!=='status')?banner():''}${view}${vSheet()}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}
+  <nav><div class="in">${tabs.map(([k,l,i])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}"><svg viewBox="0 0 24 24">${ico[i]}</svg>${l}${k==='tables'&&cc?`<span class="dot">${cc}</span>`:''}</button>`).join('')}</div></nav>`;
+  if(FB)syncOut();
+}
+const $app=document.getElementById('app');
+
+/* ---------- actions ---------- */
+const val=id=>(document.getElementById(id)||{}).value||'';
+const ordr=id=>S.orders.find(o=>o.id==id);
+const A={
+ tab:d=>{S.tab=d.k;S.err='';render();scrollTo(0,0)},
+ tsheet:d=>{S.sheet={t:'table',n:+d.n};S.err='';render()},
+ close:()=>{S.sheet=null;S.tmpPhoto=null;S.err='';render()},
+ bg:(d,el,e)=>{if(e.target===el)A.close()},
+ scan:d=>{S.scanned=false;{const bt=T(+d.n);if(bt&&bt.st==='booked'&&bt.ownerId!==S.me){toast('This table is already booked by someone else.');return}}if(+d.n===0){S.session=null;S.tab='tables';render();return}S.session=+d.n;S.sheet=null;S.tab='tables';const t=T(S.session);S.cart=newCart();render();scrollTo(0,0)},
+ back:()=>{S.editing=null;S.session=null;S.scanned=false;S.cart=newCart();S.err='';try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}render();scrollTo(0,0)},
+ editord:d=>{const o=ordr(d.id);if(!o||!editable(o)){toast('Time to change this order is over.');return}S.cart=JSON.parse(JSON.stringify(o.cart));S.editing=o.id;S.session=o.table;S.scanned=true;S.tab='tables';render();scrollTo(0,0)},
+ canceledit:()=>{S.editing=null;S.cart=newCart();S.tab='status';render()},
+ cancelord:d=>{const o=ordr(d.id);if(!o||!editable(o)){toast('Time to cancel is over. Please ask the hotel staff.');return}S.sheet={t:'cancel',id:o.id};render()},
+ docancel:d=>{const o=ordr(d.id);S.sheet=null;if(!o||!editable(o)){toast('Time to cancel is over. Please ask the hotel staff.');return}
+   o.status='cancelled';o.cancelledAt=Date.now();o.timerEnd=null;o.msg=null;
+   if(d.leave==='1'){const t=T(o.table);if(t&&t.ownerId===S.me){t.st='empty';['phone','who','ownerId','msg','timerEnd','sel'].forEach(k=>delete t[k])}o.left=true;S.session=null;S.cart=newCart();S.tab='tables';toast('Order cancelled and table released. Choose another seat.')}
+   else toast('Order cancelled.')},
+ dismiss:d=>{S.orders=S.orders.filter(o=>o.id!=d.id);render()},
+ heads:d=>{const n=+d.n,c=S.cart;c.n=n;while(c.people.length<n)c.people.push({});c.people.length=n;while(c.names.length<n)c.names.push('');c.names.length=n;if(c.active>=n)c.active=0;if(n===1)c.mode=null;render()},
+ edit:d=>{S.cart.active=+d.n;render();const m=document.getElementById('menu-anchor');if(m)m.scrollIntoView({behavior:'smooth'})},
+ mode:d=>{const c=S.cart;c.mode=d.m;c.active=0;render()},
+ qrbook:()=>{const nm=val('qb-name').trim();if(!nm){S.err='Enter your name to book this table.';render();return}let ph='';if(!S.scanned){ph=val('qb-phone').replace(/[\s+-]/g,'').replace(/^91(?=\d{10}$)/,'');if(!/^\d{10}$/.test(ph)){S.err='Enter a valid 10-digit phone number so the hotel can call you.';render();return}}const t=T(S.session);t.st='booked';t.who=nm;t.ownerId=S.me;if(ph)t.phone=ph;S.err='';toast('Table '+t.n+' booked for '+nm)},
+ inc:d=>{const m=curMap(),id=+d.id;m[id]=(m[id]||0)+1;render()},
+ dec:d=>{const m=curMap(),id=+d.id;if(m[id])m[id]--;if(!m[id])delete m[id];render()},
+ place:()=>{const t=T(S.session);if(!t||t.st!=='booked'||t.ownerId!==S.me){toast('Book this table with your name first.');return}
+   const c=S.cart,mk=m=>Object.entries(m).filter(([,q])=>q).map(([id,q])=>{const x=S.menu.find(y=>y.id==id);return {id:x.id,name:x.name,price:x.price,qty:q}});
+   if(c.n>1&&!c.mode){toast('Choose All Member or Custom Member.');return}
+   let people;
+   if(c.n>1&&c.mode==='all')people=[{name:'All '+c.n+' members',items:mk(c.shared)}];
+   else{if(c.n>1&&c.people.some((_,i)=>i>0&&!(c.names[i]||'').trim())){toast('Enter the name of every guest.');return}
+     people=c.people.map((p,i)=>({name:gname(i),items:mk(p)}))}
+   const total=people.reduce((a,p)=>a+p.items.reduce((x,i)=>x+i.price*i.qty,0),0);
+   if(!total)return;
+   const snap=JSON.parse(JSON.stringify(c));
+   if(S.editing){const o=ordr(S.editing);S.editing=null;S.cart=newCart();S.tab='status';if(!o||!editable(o)){toast('Time to change this order is over.');return}
+     Object.assign(o,{people,total,n:c.n,cart:snap,edited:true,editedAt:Date.now()});beep(1);toast('Order updated. The hotel can see the change.');return}
+   S.orders.push({id:Date.now()%1000000,uid:S.me,table:S.session,n:c.n,people,total,status:'new',msg:null,timerEnd:null,sel:10,paid:false,claim:false,t:Date.now(),graceEnd:Date.now()+GRACE*1000,cart:snap,edited:false});
+   S.cart=newCart();S.tab='status';beep(1);toast('Order sent. You can change or cancel for '+GRACE/60+' min.')},
+ claim:d=>{ordr(d.id).claim=true;toast('Thanks. The hotel will confirm your payment.')},
+ book:d=>{const ph=val('bk-phone').replace(/[\s+-]/g,'').replace(/^91(?=\d{10}$)/,'');
+   if(!/^\d{10}$/.test(ph)){S.err='Enter a valid 10-digit phone number so the hotel can call you.';render();return}
+   const nm=val('bk-name').trim();if(!nm){S.err='Enter your name.';render();return}const t=T(+d.n);t.st='booked';t.phone=ph;t.who=nm;S.sheet=null;S.err='';toast('Booking requested. The hotel will call to confirm.')},
+ register:async()=>{const name=val('rg-name').trim(),code=val('rg-code').trim();
+   if(!name||!code){S.err='Enter your hotel name and the secret code.';render();return}
+   if(!FB){const mail=val('lg-mail').trim().toLowerCase();
+     if(!/^[^\s@]+@gmail\.com$/.test(mail)){S.err='Enter a valid Gmail address.';render();return}
+     if(code!==DEMO_CODE){S.err='Wrong secret code.';render();return}
+     try{localStorage.setItem('demoOwner',JSON.stringify({mail,name}))}catch(e){}
+     S.op=true;S.account={email:mail};S.hotel.name=name;S.err='';S.opTab='orders';beep(1);render();return}
+   const hid=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20)||'hotel')+'-'+Math.random().toString(36).slice(2,6);
+   try{const u=fbUser,b=db.batch();
+     b.set(db.collection('owners').doc(u.uid),{email:u.email,hotelId:hid,hotelName:name,code,created:Date.now()});
+     b.set(db.collection('hotels').doc(hid),clean({name,ownerUid:u.uid,upi:null,menu:SEED.menu,tables:Object.fromEntries(SEED.tables.map(t=>[t.n,t]))}));
+     await b.commit();location.replace(location.pathname+'?h='+hid+'#owner')}
+   catch(e){S.err='Wrong secret code, or this Gmail is already registered.';render()}},
+ gsign:async()=>{S.err='';try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){S.err='Google sign-in failed ('+(e&&e.code?e.code:'try again')+').';render()}},
+ gout:()=>{auth.signOut()},
+ gomine:()=>{location.replace(location.pathname+'?h='+S.account.hotelId+'#owner')},
+ signout:()=>{S.sheet={t:'signout'};render()},
+ docsignout:()=>{S.sheet=null;S.tab='home';S.err='';S.op=false;S.account=null;if(FB)auth.signOut();else{try{localStorage.removeItem('demoOwner')}catch(e){}}render()},
+ savename:()=>{const n=val('s-name').trim();if(!n){toast('Enter a hotel name.');return}S.hotel.name=n;toast('Hotel name saved')},
+ copylink:()=>{const f=()=>toast('Press and hold the link to copy it');try{navigator.clipboard.writeText(custLink()).then(()=>toast('Link copied')).catch(f)}catch(e){f()}},
+ mute:()=>{S.mute=!S.mute;render()},
+ optab:d=>{S.opTab=d.k;render()},
+ sel:d=>{ordr(d.id).sel=+d.m;render()},
+ send:d=>{const o=ordr(d.id);o.msg=PRESETS[+d.i];o.status='preparing';o.timerEnd=o.sel?Date.now()+o.sel*60000:null;toast('Sent to Table '+o.table)},
+ serve:d=>{const o=ordr(d.id);o.status='served';o.timerEnd=null;o.msg='Enjoy your meal!';render()},
+ paid:d=>{const o=ordr(d.id);o.paid=true;render()},
+ addtable:()=>{const n=Math.max(0,...S.tables.map(t=>t.n))+1;S.tables.push({n,cap:+val('cap'),st:'empty'});toast('Table '+n+' added with its QR code')},
+ dishpic:d=>{if(!S.op)return;S.sheet={t:'dishpic',id:+d.id};render()},
+ qr:d=>{if(!S.op)return;S.sheet={t:'qr',n:+d.n};render()},
+ dlqr:d=>{const t=T(+d.n);if(!t)return;try{qrPng(BASE+'#table-'+t.n,'Table '+t.n,S.hotel.name,async b=>{const fn='table-'+t.n+'-qr.png';
+   try{const dl=window.claude&&await window.claude.use('downloads');
+     if(dl){await dl.save({filename:fn,data:b});return}}catch(e){if(e&&e.code==='declined')return}
+   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('QR downloaded')})}catch(e){toast('Could not create the QR image')}},
+ tsel:d=>{T(+d.n).sel=+d.m;render()},
+ tsend:d=>{const t=T(+d.n);t.msg=TPRESETS[+d.i];t.timerEnd=Date.now()+(t.sel||10)*60000;toast('Sent to Table '+t.n)},
+ free:d=>{const t=T(+d.n);t.st='empty';delete t.phone;delete t.who;delete t.ownerId;delete t.msg;delete t.timerEnd;delete t.sel;S.orders=S.orders.filter(o=>!(o.table===t.n&&o.status==='served'));render()},
+ deltable:d=>{S.tables=S.tables.filter(t=>t.n!==+d.n);render()},
+ dish:d=>{S.sheet={t:'dish',id:+d.id};S.tmpPhoto=null;S.err='';render()},
+ deldish:d=>{S.menu=S.menu.filter(m=>m.id!==+d.id);render()},
+ savedish:d=>{const no=+val('d-no'),name=val('d-name').trim(),price=+val('d-price');
+   if(!name||!(price>0)||!no){S.err='Fill in item number, dish name and a price above 0.';render();return}
+   const id=+d.id;if(id){const m=S.menu.find(x=>x.id===id);Object.assign(m,{no,name,price});if(S.tmpPhoto)m.photo=S.tmpPhoto}
+   else S.menu.push({id:Math.max(0,...S.menu.map(x=>x.id))+1,no,name,price,photo:S.tmpPhoto||undefined});
+   S.menu.sort((a,b)=>a.no-b.no);S.sheet=null;S.tmpPhoto=null;toast('Dish saved')},
+ rmupi:()=>{S.hotel.upi=null;render()},
+ rmlogo:()=>{S.hotel.logo=null;render()}
+};
+document.addEventListener('input',e=>{const n=e.target.dataset&&e.target.dataset.nm;if(n)S.cart.names[+n]=e.target.value});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(f)f(el.dataset,el,e)});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.file||!el.files[0])return;const kind=el.dataset.file;
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const mx=kind==='upi'?700:kind==='logo'?256:420,k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',kind==='upi'?.85:.7);
+    if(kind==='upi'){S.hotel.upi=u;render()}else if(kind==='logo'){S.hotel.logo=u;render()}else{S.tmpPhoto=u;const p=document.getElementById('phprev');if(p)p.innerHTML='<img src="'+u+'" alt="">'}};im.src=r.result};r.readAsDataURL(el.files[0])});
+
+/* ---------- live clock: countdowns and the owner-only overdue alert ---------- */
+let lastSig='',lastEd='';
+setInterval(()=>{
+  const sig=S.orders.filter(isOver).map(o=>o.id).join(',');
+  if(sig!==lastSig){lastSig=sig;render()}
+  const ed=S.orders.filter(editable).map(o=>o.id).join(',');if(ed!==lastEd){lastEd=ed;if(S.editing&&!ed.split(',').includes(String(S.editing))){S.editing=null;S.cart=newCart();S.tab='status'}render()}
+  document.querySelectorAll('[data-cd]').forEach(el=>{const end=+el.dataset.cd,left=end-Date.now();
+    const r=el.dataset.role;el.textContent=r==='op'?(left<0?'+'+mmss(-left):mmss(left)):r==='tm'?(left<0?'Time over':mmss(left)):r==='tc'?(left<0?'Please come now':mmss(left)):r==='gr'?(left<0?'Time over':mmss(left)):(left<0?'Almost ready':mmss(left))});
+  if(S.op&&sig&&!S.mute&&Math.floor(Date.now()/1000)%6===0)beep(2);
+},1000);
+
+/* A table QR opens the page at #table-N */
+function fromHash(){if(location.hash==='#owner')S.tab='owner';const m=/^#table-(\d+)$/.exec(location.hash);if(m&&T(+m[1])){const ht=T(+m[1]);S.tab='tables';if(ht.st==='booked'&&ht.ownerId!==S.me){S.session=null;setTimeout(()=>toast('This table is already booked by someone else.'),300)}else{S.session=+m[1];S.scanned=true}}}
+/* ---------- Firebase: accounts, one website per hotel, live sync ---------- */
+function clean(x){return JSON.parse(JSON.stringify(x))}
+let db,auth,fbUser,hRef,oRef,unsubO;const last={hotel:'',tables:{},orders:{}};
+function syncOut(){
+  if(!fbUser||!S.ready||S.missing||!HID)return;
+  const upd={},tm={};
+  S.tables.forEach(t=>{tm[t.n]=1;const j=JSON.stringify(t);if(last.tables[t.n]!==j){last.tables[t.n]=j;upd['tables.'+t.n]=clean(t)}});
+  Object.keys(last.tables).forEach(k=>{if(!tm[k]){delete last.tables[k];if(S.op)upd['tables.'+k]=firebase.firestore.FieldValue.delete()}});
+  if(S.op){const m=JSON.stringify([S.hotel.name,S.hotel.upi,S.hotel.logo,S.menu]);if(m!==last.hotel){last.hotel=m;upd.name=S.hotel.name;upd.upi=S.hotel.upi||null;upd.logo=S.hotel.logo||null;upd.menu=clean(S.menu)}}
+  if(Object.keys(upd).length)hRef.update(upd).catch(e=>console.warn('hotel write',e));
+  const ids={};
+  S.orders.forEach(o=>{ids[o.id]=1;const j=JSON.stringify(o);if(last.orders[o.id]!==j){last.orders[o.id]=j;oRef.doc(String(o.id)).set(clean(o)).catch(e=>console.warn('order write',e))}});
+  Object.keys(last.orders).forEach(k=>{if(!ids[k]){delete last.orders[k];if(S.op)oRef.doc(k).delete().catch(()=>{})}});
+}
+function subOrders(){
+  if(unsubO)unsubO();S.orders=[];last.orders={};
+  const q=S.op?oRef:oRef.where('uid','==',fbUser.uid);
+  unsubO=q.onSnapshot(sn=>{S.orders=sn.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);last.orders={};S.orders.forEach(o=>last.orders[o.id]=JSON.stringify(o));render()},e=>console.warn('orders',e));
+}
+function initFB(){
+  auth=firebase.auth();db=firebase.firestore();
+  if(HID){hRef=db.collection('hotels').doc(HID);oRef=hRef.collection('orders');
+    hRef.onSnapshot(d=>{if(!d.exists){S.missing=true;S.ready=true;render();return}
+      const h=d.data();S.hotel={name:h.name,upi:h.upi||null,logo:h.logo||null};S.menu=h.menu||[];S.tables=Object.values(h.tables||{}).sort((a,b)=>a.n-b.n);
+      last.hotel=JSON.stringify([S.hotel.name,S.hotel.upi,S.hotel.logo,S.menu]);last.tables={};S.tables.forEach(t=>last.tables[t.n]=JSON.stringify(t));
+      S.ready=true;render()},()=>{S.missing=true;S.ready=true;render()})}
+  let authBusy=false;
+  auth.onAuthStateChanged(async u=>{
+    if(!u){
+      if(authBusy)return;
+      authBusy=true;
+      try{await auth.signInAnonymously();S.err='';}
+      catch(e){S.err='Connection issue ('+(e&&e.code?e.code:'check internet/auth')+').';S.ready=true;render();}
+      finally{authBusy=false;}
+      return;
+    }
+    S.err='';
+    fbUser=u;S.me=u.uid;S.op=false;S.account=null;
+    if(!u.isAnonymous){S.tab='owner';
+      try{const o=await db.collection('owners').doc(u.uid).get();S.account=o.exists?Object.assign({email:u.email},o.data()):{unregistered:true,email:u.email}}catch(e){S.account={unregistered:true,email:u.email}}
+      if(S.account.hotelId){if(!HID){location.replace(location.pathname+'?h='+S.account.hotelId+'#owner');return}S.op=S.account.hotelId===HID}}
+    if(!HID)S.ready=true;
+    if(HID)subOrders();
+    render();
+  });
+}
+if(FB)initFB();
+addEventListener('hashchange',()=>{fromHash();render()});
+fromHash();render();
+
+</script>
+</body>
+</html>
